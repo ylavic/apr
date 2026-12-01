@@ -93,7 +93,17 @@ typedef enum {
     APR_POLLSET_PORT,           /**< Poll uses Solaris event port method */
     APR_POLLSET_EPOLL,          /**< Poll uses epoll method */
     APR_POLLSET_POLL,           /**< Poll uses poll method */
-    APR_POLLSET_AIO_MSGQ        /**< Poll uses z/OS asio method */
+    APR_POLLSET_AIO_MSGQ,       /**< Poll uses z/OS asio method */
+    APR_POLLSET_AFD             /**< Poll uses the AFD driver's polls on a
+                                 *   completion port (Windows Vista and
+                                 *   later, sockets only).  Remove a socket
+                                 *   before closing it (as with the poll
+                                 *   and select methods): a socket closed
+                                 *   while not polled (e.g. a returned
+                                 *   level-triggered one), whose value is
+                                 *   then reused by a socket not added to
+                                 *   the pollset, is polled under its
+                                 *   entry. */
 } apr_pollset_method_e;
 
 /** Poll method (an alias of apr_pollset_method_e, for the methods of

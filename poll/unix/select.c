@@ -600,6 +600,7 @@ static const apr_pollset_provider_t impl = {
     impl_pollset_remove,
     impl_pollset_poll,
     NULL,
+    NULL,
     impl_pollset_poller_poll,
     NULL,
     "select",

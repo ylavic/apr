@@ -41,6 +41,9 @@ extern const apr_pollcb_provider_t *apr_pollcb_provider_epoll;
 #if defined(HAVE_POLL)
 extern const apr_pollcb_provider_t *apr_pollcb_provider_poll;
 #endif
+#ifdef WIN32
+extern const apr_pollcb_provider_t *apr_pollcb_provider_afd;
+#endif
 
 static const apr_pollcb_provider_t *pollcb_provider(apr_pollset_method_e method)
 {
@@ -66,6 +69,11 @@ static const apr_pollcb_provider_t *pollcb_provider(apr_pollset_method_e method)
             provider = apr_pollcb_provider_poll;
 #endif
         break;
+        case APR_POLLSET_AFD:
+#ifdef WIN32
+            provider = apr_pollcb_provider_afd;
+#endif
+        break;
         case APR_POLLSET_SELECT:
         case APR_POLLSET_AIO_MSGQ:
         case APR_POLLSET_DEFAULT:
@@ -81,7 +89,7 @@ static apr_status_t pollcb_cleanup(void *p)
     if (pollcb->provider->cleanup) {
         (*pollcb->provider->cleanup)(pollcb);
     }
-    if (pollcb->flags & APR_POLLSET_WAKEABLE) {
+    if ((pollcb->flags & APR_POLLSET_WAKEABLE) && !pollcb->provider->wakeup) {
 #if WAKEUP_USES_PIPE
         apr_poll_close_wakeup_pipe(pollcb->wakeup_pipe);
 #else
@@ -166,7 +174,7 @@ APR_DECLARE(apr_status_t) apr_pollcb_create_ex(apr_pollcb_t **ret_pollcb,
         return rv;
     }
 
-    if (flags & APR_POLLSET_WAKEABLE) {
+    if ((flags & APR_POLLSET_WAKEABLE) && !provider->wakeup) {
 #if WAKEUP_USES_PIPE
         /* Create wakeup pipe */
         if ((rv = apr_poll_create_wakeup_pipe(pollcb->pool, &pollcb->wakeup_pfd,
@@ -240,6 +248,9 @@ APR_DECLARE(apr_status_t) apr_pollcb_wakeup(apr_pollcb_t *pollcb)
         return APR_EINIT;
 
     if (apr_atomic_cas32(&pollcb->wakeup_set, 1, 0) == 0) {
+        if (pollcb->provider->wakeup) {
+            return (*pollcb->provider->wakeup)(pollcb);
+        }
 #if WAKEUP_USES_PIPE
         return apr_file_putc(1, pollcb->wakeup_pipe[1]);
 #else

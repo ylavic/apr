@@ -591,6 +591,7 @@ static const apr_pollset_provider_t impl = {
     impl_pollset_add,
     impl_pollset_remove,
     impl_pollset_poll,
+    NULL,
     impl_pollset_poller_create,
     impl_pollset_poller_poll,
     NULL,
@@ -737,6 +738,7 @@ static const apr_pollcb_provider_t impl_cb = {
     impl_pollcb_remove,
     impl_pollcb_poll,
     NULL,
+    NULL,
     "poll",
     APR_POLLSET_POLL,
     POLL_OPTIONS
@@ -789,6 +791,8 @@ APR_DECLARE(const char *) apr_poll_method_name(apr_poll_method_e method)
         return "poll";
     case APR_POLLSET_AIO_MSGQ:
         return "asio";
+    case APR_POLLSET_AFD:
+        return "afd";
     default:
         return "unknown";
     }

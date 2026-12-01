@@ -189,6 +189,9 @@ typedef union {
 #if defined(HAVE_POLL)
     struct pollfd *ps;
 #endif
+#ifdef WIN32
+    struct apr_poll_afd_t *afd;
+#endif
     void *undef;
 } apr_pollcb_pset;
 
@@ -223,6 +226,10 @@ struct apr_pollset_provider_t {
     apr_status_t (*add)(apr_pollset_t *, const apr_pollfd_t *);
     apr_status_t (*remove)(apr_pollset_t *, const apr_pollfd_t *);
     apr_status_t (*poll)(apr_pollset_t *, apr_interval_time_t, apr_int32_t *, const apr_pollfd_t **);
+    /* The method's own apr_pollset_wakeup(), once wakeup_set is set; NULL
+     * for the wakeup pipe (or socket) shared by the methods
+     */
+    apr_status_t (*wakeup)(apr_pollset_t *);
     /* NOCOPY pollsets only, poller_poll NULL if not supported (APR_ENOTIMPL),
      * poller_create NULL if the poller needs no buffer
      */
@@ -240,6 +247,8 @@ struct apr_pollcb_provider_t {
     apr_status_t (*add)(apr_pollcb_t *, apr_pollfd_t *);
     apr_status_t (*remove)(apr_pollcb_t *, apr_pollfd_t *);
     apr_status_t (*poll)(apr_pollcb_t *, apr_interval_time_t, apr_pollcb_cb_t, void *);
+    /* As apr_pollset_provider_t's wakeup, for apr_pollcb_wakeup() */
+    apr_status_t (*wakeup)(apr_pollcb_t *);
     apr_status_t (*cleanup)(apr_pollcb_t *);
     const char *name;
     apr_poll_method_e method;
